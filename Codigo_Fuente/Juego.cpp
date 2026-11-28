@@ -1,175 +1,105 @@
 #include "Juego.h"
 #include <iostream>
 
-using namespace std;
-
-// Medidas de los assets (en pixeles de la imagen original)
-const int TAM_IMAGEN = 142;   // board_plain_01.png mide 142x142
-const int BORDE = 7;          // la primera casilla empieza en el pixel 7
-const int CASILLA = 16;       // cada casilla y cada pieza miden 16x16
-const int ESCALA = 4;         // la ventana se ve 4 veces mas grande
-
-Juego::Juego()
-    : tablero(new Tablero()), turno(BLANCO), haySeleccion(false),
-      seleccion{0, 0}, ventana(nullptr) {}
+Juego::Juego() {
+    tablero = new Tablero();
+    turnoBlancas = true;
+}
 
 Juego::~Juego() {
     delete tablero;
-    delete ventana;
 }
 
-bool Juego::cargarAssets() {
-    return texTablero.loadFromFile("assets/boards/board_plain_01.png")
-        && texBlancas.loadFromFile("assets/16x16 pieces/WhitePieces.png")
-        && texNegras.loadFromFile("assets/16x16 pieces/BlackPieces.png")
-        && texCursor.loadFromFile("assets/cursor.png");
-}
+void Juego::jugar() {
+    string textoOrigen;
+    string textoDestino;
+    Coordenada origen;
+    Coordenada destino;
 
-void Juego::iniciar() {
-    if (!cargarAssets()) {
-        cout << "Error: no se encontraron las imagenes en la carpeta assets/.\n";
-        return;
-    }
+    tablero->colocarPiezas();
+    tablero->mostrar();
 
-    tablero->inicializar();
-    turno = BLANCO;
-    haySeleccion = false;
-
-    ventana = new sf::RenderWindow(sf::VideoMode(TAM_IMAGEN * ESCALA, TAM_IMAGEN * ESCALA),
-                                   "Ajedrez", sf::Style::Titlebar | sf::Style::Close);
-    // La "vista" trabaja en pixeles de la imagen original (142x142).
-    ventana->setView(sf::View(sf::FloatRect(0, 0, TAM_IMAGEN, TAM_IMAGEN)));
-    ventana->setMouseCursorVisible(false);   // usamos cursor.png
-    ventana->setFramerateLimit(60);
-    actualizarTitulo();
-
-    cout << "\nPartida iniciada. Juega en la ventana; cierrala para volver al menu.\n";
-    tablero->imprimirConsola();
-
-    while (ventana->isOpen()) {
-        sf::Event evento;
-        while (ventana->pollEvent(evento)) {
-            if (evento.type == sf::Event::Closed) {
-                ventana->close();
-            } else if (evento.type == sf::Event::MouseButtonPressed
-                       && evento.mouseButton.button == sf::Mouse::Left) {
-                sf::Vector2f punto = ventana->mapPixelToCoords(
-                    sf::Vector2i(evento.mouseButton.x, evento.mouseButton.y));
-                procesarClic(pixelACasilla(punto));
-            }
+    while (true) {
+        if (turnoBlancas) {
+            cout << "Turno de las BLANCAS (mayusculas)" << endl;
+        } else {
+            cout << "Turno de las NEGRAS (minusculas)" << endl;
         }
-        dibujar();
-    }
 
-    delete ventana;
-    ventana = nullptr;
-    // NIVEL 3: preguntar aqui si se desea guardar la partida en archivo.
-}
+        cout << "Movimiento (ej: e2 e4) o 'salir': ";
+        cin >> textoOrigen;
+        if (textoOrigen == "salir") {
+            break;
+        }
+        cin >> textoDestino;
 
-Coordenada Juego::pixelACasilla(sf::Vector2f punto) const {
-    Coordenada c;
-    c.columna = ((int)punto.x - BORDE) / CASILLA;
-    c.fila = ((int)punto.y - BORDE) / CASILLA;
-    if (punto.x < BORDE || punto.y < BORDE) {
-        c.fila = -1;   // clic en el borde: casilla invalida
-    }
-    return c;
-}
+        if (!convertirCasilla(textoOrigen, origen) || !convertirCasilla(textoDestino, destino)) {
+            cout << "Casilla invalida. Usa una letra de a-h y un numero de 1-8." << endl;
+            continue;
+        }
 
-// Primer clic: selecciona una pieza propia. Segundo clic: intenta moverla.
-void Juego::procesarClic(Coordenada casilla) {
-    if (!casilla.esValida()) return;
+        if (!validarMovimiento(origen, destino)) {
+            continue;
+        }
 
-    Pieza* pieza = tablero->getPieza(casilla);
+        if (tablero->getPieza(destino) != nullptr) {
+            cout << "Captura!" << endl;
+        }
+        tablero->moverPieza(origen, destino);
+        // Nivel 3: guardar el movimiento en el historial
 
-    if (pieza != nullptr && pieza->getColor() == turno) {
-        seleccion = casilla;           // (re)seleccionar pieza propia
-        haySeleccion = true;
-        return;
-    }
-
-    if (!haySeleccion) {
-        cout << "Selecciona una pieza de las " << (turno == BLANCO ? "blancas" : "negras") << ".\n";
-        return;
-    }
-
-    if (intentarMover(seleccion, casilla)) {
+        tablero->mostrar();
         cambiarTurno();
     }
-    haySeleccion = false;
 }
 
-bool Juego::intentarMover(Coordenada origen, Coordenada destino) {
+// Convierte un texto como "e2" a fila y columna de la matriz
+bool Juego::convertirCasilla(string texto, Coordenada& casilla) const {
+    if (texto.length() != 2) {
+        return false;
+    }
+
+    char letra = texto[0];
+    char numero = texto[1];
+
+    if (letra < 'a' || letra > 'h') {
+        return false;
+    }
+    if (numero < '1' || numero > '8') {
+        return false;
+    }
+
+    casilla.columna = letra - 'a';
+    casilla.fila = 8 - (numero - '0');
+    return true;
+}
+
+bool Juego::validarMovimiento(Coordenada origen, Coordenada destino) const {
     Pieza* pieza = tablero->getPieza(origen);
     Pieza* piezaDestino = tablero->getPieza(destino);
 
-    if (!pieza->movimientoValido(origen, destino, piezaDestino)) {
-        cout << "Movimiento invalido para esa pieza.\n";
+    if (pieza == nullptr) {
+        cout << "No hay ninguna pieza en esa casilla." << endl;
         return false;
     }
-    // NIVEL 2: validar colisiones/trayectoria aqui antes de mover.
+    if (pieza->esBlanca() != turnoBlancas) {
+        cout << "Esa pieza no es tuya." << endl;
+        return false;
+    }
+    if (piezaDestino != nullptr && piezaDestino->esBlanca() == turnoBlancas) {
+        cout << "No puedes capturar tu propia pieza." << endl;
+        return false;
+    }
+    if (!pieza->movimientoValido(origen, destino, piezaDestino != nullptr)) {
+        cout << "Esa pieza no se mueve asi." << endl;
+        return false;
+    }
+    // Nivel 2: revisar que no haya piezas en el camino
 
-    cout << (turno == BLANCO ? "Blancas: " : "Negras:  ")
-         << pieza->getSimbolo() << " " << nombreCasilla(origen)
-         << " -> " << nombreCasilla(destino) << "\n";
-    // NIVEL 3: agregar este movimiento al historial dinamico.
-
-    tablero->moverPieza(origen, destino);
-    tablero->imprimirConsola();
     return true;
 }
 
 void Juego::cambiarTurno() {
-    turno = (turno == BLANCO) ? NEGRO : BLANCO;
-    actualizarTitulo();
-    // NIVEL 4: revisar si el rey del nuevo turno esta en jaque.
-}
-
-void Juego::actualizarTitulo() {
-    ventana->setTitle(turno == BLANCO ? "Ajedrez - Turno: BLANCAS" : "Ajedrez - Turno: NEGRAS");
-}
-
-string Juego::nombreCasilla(Coordenada c) const {
-    string s;
-    s += (char)('a' + c.columna);
-    s += (char)('0' + (8 - c.fila));
-    return s;
-}
-
-void Juego::dibujar() {
-    ventana->clear();
-
-    // 1) Tablero
-    sf::Sprite fondo(texTablero);
-    ventana->draw(fondo);
-
-    // 2) Casilla seleccionada
-    if (haySeleccion) {
-        sf::RectangleShape marca(sf::Vector2f(CASILLA, CASILLA));
-        marca.setPosition(BORDE + seleccion.columna * CASILLA, BORDE + seleccion.fila * CASILLA);
-        marca.setFillColor(sf::Color(255, 220, 0, 110));
-        ventana->draw(marca);
-    }
-
-    // 3) Piezas: se recorta la pieza correcta del sprite sheet segun su tipo
-    for (int f = 0; f < Tablero::TAM; f++) {
-        for (int c = 0; c < Tablero::TAM; c++) {
-            Pieza* p = tablero->getPieza(Coordenada{f, c});
-            if (p == nullptr) continue;
-
-            sf::Sprite sprite(p->getColor() == BLANCO ? texBlancas : texNegras);
-            sprite.setTextureRect(sf::IntRect(p->getTipo() * CASILLA, 0, CASILLA, CASILLA));
-            sprite.setPosition(BORDE + c * CASILLA, BORDE + f * CASILLA);
-            ventana->draw(sprite);
-        }
-    }
-
-    // 4) Cursor (cursor.png tiene 3 cuadros de 16x16)
-    sf::Vector2f mouse = ventana->mapPixelToCoords(sf::Mouse::getPosition(*ventana));
-    sf::Sprite cursor(texCursor);
-    cursor.setTextureRect(sf::IntRect(haySeleccion ? 2 * CASILLA : 0, 0, CASILLA, CASILLA));
-    cursor.setPosition(mouse.x - 4, mouse.y - 4);
-    ventana->draw(cursor);
-
-    ventana->display();
+    turnoBlancas = !turnoBlancas;
+    // Nivel 4: revisar si el rey quedo en jaque
 }

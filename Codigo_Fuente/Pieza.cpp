@@ -1,82 +1,78 @@
 #include "Pieza.h"
-#include <cstdlib>   // abs
+#include <cstdlib>
 
-// ---------------- Pieza (base) ----------------
-Pieza::Pieza(Color color, TipoPieza tipo) : color(color), tipo(tipo) {}
+Pieza::Pieza(char tipo, bool blanca) {
+    this->tipo = tipo;
+    this->blanca = blanca;
+}
 
-Pieza::~Pieza() {}
+Pieza::~Pieza() {
+}
 
-Color Pieza::getColor() const { return color; }
+char Pieza::getTipo() const {
+    return tipo;
+}
 
-TipoPieza Pieza::getTipo() const { return tipo; }
+bool Pieza::esBlanca() const {
+    return blanca;
+}
 
+// Blancas en mayuscula y negras en minuscula
 char Pieza::getSimbolo() const {
-    const char simbolos[] = { 'p', 'c', 't', 'a', 'd', 'r' };
-    char s = simbolos[tipo];
-    if (color == BLANCO) {
-        s = s - 'a' + 'A';   // mayuscula
+    if (blanca) {
+        return tipo;
     }
-    return s;
+    return tipo + 32;
 }
 
-// ---------------- Rey: una casilla en cualquier direccion ----------------
-Rey::Rey(Color color) : Pieza(color, REY) {}
+// Solo revisa la forma del movimiento, todavia no revisa si hay piezas en el camino
+bool Pieza::movimientoValido(Coordenada origen, Coordenada destino, bool hayPiezaEnDestino) const {
+    int difFila = destino.fila - origen.fila;
+    int difColumna = destino.columna - origen.columna;
+    int distFila = abs(difFila);
+    int distColumna = abs(difColumna);
 
-bool Rey::movimientoValido(Coordenada origen, Coordenada destino, const Pieza*) const {
-    int df = abs(destino.fila - origen.fila);
-    int dc = abs(destino.columna - origen.columna);
-    return df <= 1 && dc <= 1;
-}
-
-// ---------------- Torre: linea recta ----------------
-Torre::Torre(Color color) : Pieza(color, TORRE) {}
-
-bool Torre::movimientoValido(Coordenada origen, Coordenada destino, const Pieza*) const {
-    return origen.fila == destino.fila || origen.columna == destino.columna;
-    // NIVEL 2: revisar que no haya piezas en el camino.
-}
-
-// ---------------- Peon: avanza 1 (o 2 al inicio), captura en diagonal ----------------
-Peon::Peon(Color color) : Pieza(color, PEON) {}
-
-bool Peon::movimientoValido(Coordenada origen, Coordenada destino,
-                            const Pieza* piezaDestino) const {
-    int direccion = (color == BLANCO) ? -1 : 1;   // blancas suben, negras bajan
-    int filaInicial = (color == BLANCO) ? 6 : 1;
-    int df = destino.fila - origen.fila;
-    int dc = abs(destino.columna - origen.columna);
-
-    if (dc == 0 && piezaDestino == nullptr) {
-        if (df == direccion) return true;
-        if (origen.fila == filaInicial && df == 2 * direccion) return true;
+    if (distFila == 0 && distColumna == 0) {
+        return false;
     }
-    if (dc == 1 && df == direccion && piezaDestino != nullptr) {
-        return true;   // captura diagonal
+
+    switch (tipo) {
+    case 'R':
+        return distFila <= 1 && distColumna <= 1;
+
+    case 'T':
+        return difFila == 0 || difColumna == 0;
+
+    case 'C':
+        return (distFila == 2 && distColumna == 1) || (distFila == 1 && distColumna == 2);
+
+    case 'A':
+        return distFila == distColumna;
+
+    case 'D':
+        return difFila == 0 || difColumna == 0 || distFila == distColumna;
+
+    case 'P': {
+        int direccion = -1;
+        int filaInicial = 6;
+        if (!blanca) {
+            direccion = 1;
+            filaInicial = 1;
+        }
+
+        if (difColumna == 0 && !hayPiezaEnDestino) {
+            if (difFila == direccion) {
+                return true;
+            }
+            if (origen.fila == filaInicial && difFila == 2 * direccion) {
+                return true;
+            }
+        }
+        if (distColumna == 1 && difFila == direccion && hayPiezaEnDestino) {
+            return true;
+        }
+        return false;
+    }
     }
     return false;
-}
-
-// ---------------- Caballo: forma de L ----------------
-Caballo::Caballo(Color color) : Pieza(color, CABALLO) {}
-
-bool Caballo::movimientoValido(Coordenada origen, Coordenada destino, const Pieza*) const {
-    int df = abs(destino.fila - origen.fila);
-    int dc = abs(destino.columna - origen.columna);
-    return (df == 2 && dc == 1) || (df == 1 && dc == 2);
-}
-
-// ---------------- Alfil: diagonal ----------------
-Alfil::Alfil(Color color) : Pieza(color, ALFIL) {}
-
-bool Alfil::movimientoValido(Coordenada origen, Coordenada destino, const Pieza*) const {
-    return abs(destino.fila - origen.fila) == abs(destino.columna - origen.columna);
-}
-
-// ---------------- Dama: recta o diagonal ----------------
-Dama::Dama(Color color) : Pieza(color, DAMA) {}
-
-bool Dama::movimientoValido(Coordenada origen, Coordenada destino, const Pieza*) const {
-    int df = abs(destino.fila - origen.fila);
-    int dc = abs(destino.columna - origen.columna);
-    return df == 0 || dc == 0 || df == dc;
 }

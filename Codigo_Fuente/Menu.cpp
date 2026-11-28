@@ -1,74 +1,71 @@
 #include "Menu.h"
 #include "Juego.h"
 #include <iostream>
-#include <limits>
 
 using namespace std;
 
-Menu::Menu() {}
-
-Menu::~Menu() {}
-
 void Menu::ejecutar() {
     int opcion;
+
     do {
         mostrarOpciones();
-        opcion = leerOpcion(0, 4);
+        opcion = leerOpcion();
 
         switch (opcion) {
         case 1: {
             Juego* juego = new Juego();
-            juego->iniciar();
+            juego->jugar();
             delete juego;
             break;
         }
-        case 2: proximamente("Nivel 3 - Guardar / cargar partidas"); break;
-        case 3: proximamente("Nivel 4 - Ranking de jugadores"); break;
-        case 4: mostrarInstrucciones(); break;
-        case 0: cout << "Hasta luego.\n"; break;
+        case 2:
+            cout << "Cargar partida: todavia no disponible." << endl;
+            break;
+        case 3:
+            cout << "Ranking: todavia no disponible." << endl;
+            break;
+        case 4:
+            mostrarInstrucciones();
+            break;
+        case 0:
+            cout << "Adios." << endl;
+            break;
         }
     } while (opcion != 0);
 }
 
 void Menu::mostrarOpciones() const {
-    cout << "\n==============================\n";
-    cout << "        AJEDREZ BASICO\n";
-    cout << "==============================\n";
-    cout << " 1. Nueva partida\n";
-    cout << " 2. Cargar partida   (proximamente)\n";
-    cout << " 3. Ranking          (proximamente)\n";
-    cout << " 4. Instrucciones\n";
-    cout << " 0. Salir\n";
-    cout << "------------------------------\n";
+    cout << endl;
+    cout << "===== AJEDREZ BASICO =====" << endl;
+    cout << "1. Nueva partida" << endl;
+    cout << "2. Cargar partida" << endl;
+    cout << "3. Ranking" << endl;
+    cout << "4. Instrucciones" << endl;
+    cout << "0. Salir" << endl;
 }
 
-// Lee un entero y repite hasta que este en el rango [minimo, maximo].
-int Menu::leerOpcion(int minimo, int maximo) const {
+// Pide un numero hasta que sea valido (0 a 4)
+int Menu::leerOpcion() const {
     int opcion;
-    while (true) {
-        cout << "Opcion: ";
-        if (cin >> opcion && opcion >= minimo && opcion <= maximo) {
-            return opcion;
-        }
-        cout << "Opcion invalida. Escribe un numero entre " << minimo
-             << " y " << maximo << ".\n";
+
+    cout << "Opcion: ";
+    cin >> opcion;
+
+    while (cin.fail() || opcion < 0 || opcion > 4) {
         cin.clear();
-        cin.ignore(numeric_limits<streamsize>::max(), '\n');
+        cin.ignore(1000, '\n');
+        cout << "Opcion invalida, escribe un numero del 0 al 4: ";
+        cin >> opcion;
     }
+    return opcion;
 }
 
 void Menu::mostrarInstrucciones() const {
-    cout << "\n--- INSTRUCCIONES ---\n";
-    cout << "- Se abre una ventana con el tablero.\n";
-    cout << "- Clic en una pieza de tu color para seleccionarla.\n";
-    cout << "- Clic en la casilla destino para moverla.\n";
-    cout << "- Empiezan las blancas; el turno se ve en el titulo de la ventana.\n";
-    cout << "- En consola se muestra cada movimiento y el tablero en texto\n";
-    cout << "  (MAYUSCULAS = blancas, minusculas = negras).\n";
-    cout << "- Cierra la ventana para volver a este menu.\n";
-    cout << "\nGraficos: \"Pixel Chess\" por Dani Maccari (dani-maccari.itch.io)\n";
-}
-
-void Menu::proximamente(const char* nivel) const {
-    cout << "\n[" << nivel << "] todavia no esta implementado.\n";
+    cout << endl;
+    cout << "----- INSTRUCCIONES -----" << endl;
+    cout << "Las blancas son MAYUSCULAS y las negras minusculas." << endl;
+    cout << "R = rey, D = dama, T = torre, A = alfil, C = caballo, P = peon" << endl;
+    cout << "Para mover escribe la casilla de origen y la de destino." << endl;
+    cout << "Ejemplo: e2 e4" << endl;
+    cout << "Escribe 'salir' para volver al menu." << endl;
 }

@@ -3,26 +3,19 @@
 
 #include "Pieza.h"
 
-// Tablero 8x8 hecho con una MATRIZ DE PUNTEROS en memoria dinamica:
-//   casillas  -> arreglo de 8 filas            (Pieza***)
-//   casillas[f] -> arreglo de 8 punteros      (Pieza**)
-//   casillas[f][c] -> la pieza o nullptr      (Pieza*)
+// Matriz de punteros 8x8. Cada casilla guarda un Pieza* o nullptr si esta vacia.
 class Tablero {
 private:
     Pieza*** casillas;
 
-    void vaciar();   // borra todas las piezas
-
 public:
-    static const int TAM = 8;
-
     Tablero();
     ~Tablero();
 
-    void inicializar();                       // pone las piezas en posicion inicial
+    void colocarPiezas();
+    void mostrar() const;
     Pieza* getPieza(Coordenada c) const;
     void moverPieza(Coordenada origen, Coordenada destino);
-    void imprimirConsola() const;
 };
 
-#endif // TABLERO_H
+#endif
