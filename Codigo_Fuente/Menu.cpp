@@ -66,6 +66,7 @@ void Menu::mostrarInstrucciones() const {
     cout << "- En consola se muestra cada movimiento y el tablero en texto\n";
     cout << "  (MAYUSCULAS = blancas, minusculas = negras).\n";
     cout << "- Cierra la ventana para volver a este menu.\n";
+    cout << "\nGraficos: \"Pixel Chess\" por Dani Maccari (dani-maccari.itch.io)\n";
 }
 
 void Menu::proximamente(const char* nivel) const {
