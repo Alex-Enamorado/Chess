@@ -6,6 +6,7 @@ private:
     void mostrarOpciones() const;
     int leerOpcion() const;
     void mostrarInstrucciones() const;
+    bool abrirEnConsola() const;
 
 public:
     void ejecutar();

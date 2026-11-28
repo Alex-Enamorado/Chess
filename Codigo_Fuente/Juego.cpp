@@ -28,7 +28,7 @@ void Juego::jugar() {
 
         cout << "Movimiento (ej: e2 e4) o 'salir': ";
         cin >> textoOrigen;
-        if (textoOrigen == "salir") {
+        if (cin.fail() || textoOrigen == "salir") {
             break;
         }
         cin >> textoDestino;

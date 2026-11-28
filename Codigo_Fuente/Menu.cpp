@@ -1,11 +1,35 @@
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#include <io.h>
+#include <cstdio>
+#include <cstdlib>
+#include <iostream>
 #include "Menu.h"
 #include "Juego.h"
-#include <iostream>
 
 using namespace std;
 
+// Si Qt Creator corre el programa en "Application Output" no se puede escribir.
+// En ese caso se vuelve a abrir el mismo .exe en una ventana de consola nueva.
+bool Menu::abrirEnConsola() const {
+    if (_isatty(_fileno(stdin))) {
+        return false;
+    }
+
+    char ruta[MAX_PATH];
+    GetModuleFileNameA(NULL, ruta, MAX_PATH);
+
+    string comando = "start \"Ajedrez\" \"" + string(ruta) + "\"";
+    system(comando.c_str());
+    return true;
+}
+
 void Menu::ejecutar() {
     int opcion;
+
+    if (abrirEnConsola()) {
+        return;
+    }
 
     do {
         mostrarOpciones();
@@ -52,6 +76,9 @@ int Menu::leerOpcion() const {
     cin >> opcion;
 
     while (cin.fail() || opcion < 0 || opcion > 4) {
+        if (cin.eof()) {
+            return 0;
+        }
         cin.clear();
         cin.ignore(1000, '\n');
         cout << "Opcion invalida, escribe un numero del 0 al 4: ";
